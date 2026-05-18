@@ -27,7 +27,7 @@ import {
   statusCommand,
   triageCommand,
 } from "./app.js";
-import { main as cliMain, packageVersion, parseArgs } from "./cli.js";
+import { isMainModule, main as cliMain, packageVersion, parseArgs } from "./cli.js";
 import { defaultConfig, loadConfig } from "./config.js";
 import { runCommand } from "./exec.js";
 import { changedFilesSince } from "./git.js";
@@ -185,6 +185,20 @@ function featureTouches(
 }
 
 describe("workflow", () => {
+  it("does not throw when the process entrypoint cannot be resolved", () => {
+    const originalEntry = process.argv[1];
+    process.argv[1] = join(process.cwd(), ".missing-clawpatch-entry");
+    try {
+      expect(isMainModule()).toBe(false);
+    } finally {
+      if (originalEntry === undefined) {
+        process.argv.splice(1, 1);
+      } else {
+        process.argv[1] = originalEntry;
+      }
+    }
+  });
+
   it("rejects unknown long flags", () => {
     expect(() => parseArgs(["fix", "--finding", "f", "--dryrun"])).toThrow("unknown arg");
   });

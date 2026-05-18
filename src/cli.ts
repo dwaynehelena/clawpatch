@@ -589,10 +589,14 @@ if (isMainModule()) {
   });
 }
 
-function isMainModule(): boolean {
+export function isMainModule(): boolean {
   const entry = process.argv[1];
   if (entry === undefined) {
     return false;
   }
-  return import.meta.url === pathToFileURL(realpathSync(entry)).href;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(entry)).href;
+  } catch {
+    return false;
+  }
 }
