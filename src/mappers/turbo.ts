@@ -35,7 +35,12 @@ export async function turboTaskGraph(
     return emptyTaskGraph();
   }
 
-  const parsed = JSON.parse(await readFile(path, "utf8")) as TurboConfig;
+  let parsed: TurboConfig;
+  try {
+    parsed = JSON.parse(await readFile(path, "utf8")) as TurboConfig;
+  } catch {
+    return emptyTaskGraph();
+  }
   const taskEntries = taskRecord(parsed.tasks ?? parsed.pipeline);
   const rootPackageManager = await detectNodePackageManager(root);
   const graph: WorkspaceTaskGraph = {

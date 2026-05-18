@@ -1672,6 +1672,26 @@ describe("mapFeatures", () => {
     expect(graph.commands.some((command) => command.projectRoot === ".")).toBe(false);
   });
 
+  it("falls back to an empty task graph for malformed Turbo config", async () => {
+    const root = await fixtureRoot("clawpatch-turbo-malformed-config-");
+    await writeFixture(
+      root,
+      "package.json",
+      JSON.stringify({ name: "workspace-root", workspaces: ["apps/*"] }, null, 2),
+    );
+    await writeFixture(root, "turbo.json", "{\n");
+    await writeFixture(
+      root,
+      "apps/web/package.json",
+      JSON.stringify({ name: "web", scripts: { test: "vitest run" } }, null, 2),
+    );
+
+    const projects = await discoverNodeProjects(root);
+    const graph = await turboTaskGraph(root, projects);
+
+    expect(graph).toEqual({ runner: null, globalDependencies: [], globalEnv: [], commands: [] });
+  });
+
   it("quotes Turbo filters in validation commands", async () => {
     const root = await fixtureRoot("clawpatch-turbo-quote-filter-");
     await writeFixture(
