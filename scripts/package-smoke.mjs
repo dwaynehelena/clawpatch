@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { needsWindowsShell } from "./package-smoke-utils.mjs";
 
 const moduleRequire = createRequire(import.meta.url);
 const root = process.cwd();
@@ -31,12 +32,6 @@ function run(command, args, options = {}) {
     shell: needsWindowsShell(command) ? (process.env.ComSpec ?? true) : false,
     stdio: options.stdio ?? "pipe",
   });
-}
-
-function needsWindowsShell(command) {
-  return (
-    process.platform === "win32" && (!command.includes("/") || /\.(?:cmd|bat)$/iu.test(command))
-  );
 }
 
 try {
