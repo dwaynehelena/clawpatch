@@ -265,7 +265,7 @@ function validateCommandRequirements(
     flags["all"] !== true &&
     typeof flags["since"] !== "string"
   ) {
-    throw new ClawpatchError("missing --finding or --all", 2, "invalid-usage");
+    throw new ClawpatchError("missing --finding, --all, or --since", 2, "invalid-usage");
   }
 }
 
@@ -485,6 +485,7 @@ Flags:
 
 Usage:
   clawpatch revalidate --finding <id> [flags]
+  clawpatch revalidate --all [flags]
   clawpatch revalidate --since <ref> [flags]
 
 Flags:
