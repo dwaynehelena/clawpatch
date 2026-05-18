@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 // @ts-expect-error scripts are plain ESM files outside the TypeScript project.
-import { needsWindowsShell } from "../scripts/package-smoke-utils.mjs";
+import * as packageSmokeUtils from "../scripts/package-smoke-utils.mjs";
+
+const { needsWindowsShell, packageInstallArgs, packageOfflineCiArgs } = packageSmokeUtils;
 
 describe("needsWindowsShell", () => {
   it("uses a shell for bare Windows command names", () => {
@@ -21,5 +23,32 @@ describe("needsWindowsShell", () => {
   it("does not use a shell on non-Windows platforms", () => {
     expect(needsWindowsShell("npm", "darwin")).toBe(false);
     expect(needsWindowsShell("clawpatch.cmd", "linux")).toBe(false);
+  });
+});
+
+describe("packageInstallArgs", () => {
+  const options = {
+    npmCache: "/tmp/npm-cache",
+  };
+
+  it("builds an online cache-warming install for the full runtime graph", () => {
+    expect(packageInstallArgs(options)).toEqual([
+      "install",
+      "--omit=dev",
+      "--ignore-scripts",
+      "--cache",
+      "/tmp/npm-cache",
+    ]);
+  });
+
+  it("builds an offline ci reinstall that must satisfy transitive runtime dependencies from cache", () => {
+    expect(packageOfflineCiArgs(options)).toEqual([
+      "ci",
+      "--omit=dev",
+      "--ignore-scripts",
+      "--offline",
+      "--cache",
+      "/tmp/npm-cache",
+    ]);
   });
 });

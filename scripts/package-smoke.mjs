@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { needsWindowsShell } from "./package-smoke-utils.mjs";
+import {
+  needsWindowsShell,
+  packageInstallArgs,
+  packageOfflineCiArgs,
+} from "./package-smoke-utils.mjs";
 
-const moduleRequire = createRequire(import.meta.url);
 const root = process.cwd();
 const tmp = mkdtempSync(join(tmpdir(), "clawpatch-pack-smoke-"));
 const fixtureRoot = join(tmp, "fixture");
@@ -84,19 +86,15 @@ try {
     }),
   );
   const tarball = join(tmp, packFilename(packOutput));
-  const dependencyPaths = runtimeDependencyPaths();
   mkdirSync(installRoot, { recursive: true });
-  run("npm", [
-    "install",
-    "--offline",
-    "--omit=dev",
-    "--cache",
-    npmCache,
-    "--prefix",
-    installRoot,
-    tarball,
-    ...dependencyPaths,
-  ]);
+  writeFileSync(
+    join(installRoot, "package.json"),
+    JSON.stringify({ private: true, dependencies: { clawpatch: `file:${tarball}` } }, null, 2),
+    "utf8",
+  );
+  run("npm", packageInstallArgs({ npmCache }), { cwd: installRoot });
+  rmSync(join(installRoot, "node_modules"), { recursive: true, force: true });
+  run("npm", packageOfflineCiArgs({ npmCache }), { cwd: installRoot });
 
   const bin = join(
     installRoot,
@@ -147,11 +145,4 @@ function packFilename(output) {
     throw new Error("npm pack did not report a tarball filename");
   }
   return filename;
-}
-
-function runtimeDependencyPaths() {
-  const packageJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  return Object.keys(packageJson.dependencies ?? {}).map((name) =>
-    dirname(moduleRequire.resolve(`${name}/package.json`)),
-  );
 }
