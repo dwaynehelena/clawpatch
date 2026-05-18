@@ -2247,6 +2247,53 @@ describe("workflow", () => {
     expect(symlinkPrompt).not.toContain("do-not-read");
   });
 
+  it("includes linked tests in review prompts when context files are capped", async () => {
+    const root = await fixtureRoot("clawpatch-review-prompt-tests-");
+    await writeFixture(root, "package.json", JSON.stringify({ name: "review-prompt-tests" }));
+    await writeFixture(root, "src/index.ts", "export const value = true;\n");
+    await writeFixture(root, "src/context.ts", "export const context = true;\n");
+    await writeFixture(root, "src/index.test.ts", "expect(true).toBe(true);\n");
+    const context = await makeContext(testOptions(root));
+
+    await initCommand(context, {});
+    const project = await readProject(statePaths(join(root, ".clawpatch")));
+    const config = await loadConfig(root, testOptions(root));
+    const prompt = await buildReviewPrompt(
+      root,
+      project!,
+      {
+        schemaVersion: 1,
+        featureId: "feat_review_tests",
+        title: "review tests",
+        summary: "review tests",
+        kind: "library",
+        source: "test",
+        confidence: "high",
+        entrypoints: [{ path: "src/index.ts", symbol: null, route: null, command: null }],
+        ownedFiles: [{ path: "src/index.ts", reason: "test" }],
+        contextFiles: [
+          { path: "src/context.ts", reason: "context" },
+          { path: "src/index.test.ts", reason: "nearby test" },
+        ],
+        tests: [{ path: "src/index.test.ts", command: "pnpm test" }],
+        tags: [],
+        trustBoundaries: [],
+        status: "pending",
+        lock: null,
+        findingIds: [],
+        patchAttemptIds: [],
+        analysisHistory: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      { ...config, review: { ...config.review, maxContextFiles: 1 } },
+    );
+
+    expect(prompt).toContain("--- src/context.ts");
+    expect(prompt).toContain("--- src/index.test.ts");
+    expect(prompt.match(/^--- src\/index\.test\.ts$/gmu)).toHaveLength(1);
+  });
+
   it("persists failed patch attempts when provider fix throws", async () => {
     const root = await fixtureRoot("clawpatch-fix-fail-");
     await runCommand(

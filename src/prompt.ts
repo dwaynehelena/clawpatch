@@ -58,11 +58,9 @@ export async function buildReviewPrompt(
   feature: FeatureRecord,
   config: ClawpatchConfig,
 ): Promise<string> {
-  const owned = feature.ownedFiles.slice(0, config.review.maxOwnedFiles);
-  const context = feature.contextFiles.slice(0, config.review.maxContextFiles);
   const fileBlocks: string[] = [];
-  for (const ref of [...owned, ...context]) {
-    fileBlocks.push(await fileBlock(root, ref.path));
+  for (const path of reviewPromptPaths(feature, config)) {
+    fileBlocks.push(await fileBlock(root, path));
   }
   return `You are reviewing one semantic feature for clawpatch.
 
@@ -118,6 +116,25 @@ JSON shape:
 
 Files:
 ${fileBlocks.join("\n\n")}`;
+}
+
+function reviewPromptPaths(feature: FeatureRecord, config: ClawpatchConfig): string[] {
+  const paths: string[] = [];
+  const push = (path: string): void => {
+    if (!paths.includes(path)) {
+      paths.push(path);
+    }
+  };
+  for (const ref of feature.ownedFiles.slice(0, config.review.maxOwnedFiles)) {
+    push(ref.path);
+  }
+  for (const ref of feature.contextFiles.slice(0, config.review.maxContextFiles)) {
+    push(ref.path);
+  }
+  for (const test of feature.tests.slice(0, config.review.maxContextFiles)) {
+    push(test.path);
+  }
+  return paths;
 }
 
 export async function buildRevalidatePrompt(root: string, findingJson: string): Promise<string> {
