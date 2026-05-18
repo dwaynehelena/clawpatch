@@ -35,6 +35,7 @@ import { mapWithSource } from "./agent-mapper.js";
 import { mapFeatures } from "./mapper.js";
 import {
   claimFeature,
+  clearFeatureLockFiles,
   releaseFeatureLock,
   readFeatures,
   readFinding,
@@ -1498,6 +1499,43 @@ describe("workflow", () => {
     expect(cleaned?.status).toBe("pending");
     expect(cleaned?.lock).toBeNull();
     expect(await readdir(paths.locks)).toEqual([]);
+  });
+
+  it("clears in-record locks when lock files are cleared", async () => {
+    const root = await fixtureRoot("clawpatch-clear-lock-files-");
+    await writeFixture(
+      root,
+      "package.json",
+      JSON.stringify({ name: "clear-lock-files", bin: { clean: "src/index.ts" } }),
+    );
+    await writeFixture(root, "src/index.ts", "export const value = 1;\n");
+    const context = await makeContext(testOptions(root));
+    const paths = statePaths(join(root, ".clawpatch"));
+
+    await initCommand(context, {});
+    await mapCommand(context);
+    const feature = (await readFeatures(paths))[0];
+    expect(feature).toBeDefined();
+    await claimFeature(paths, feature!.featureId, {
+      lockedByRunId: "interrupted",
+      lockedAt: new Date().toISOString(),
+      hostname: "test",
+      pid: 1,
+    });
+
+    await expect(clearFeatureLockFiles(paths)).resolves.toBe(1);
+    const cleaned = (await readFeatures(paths))[0];
+
+    expect(cleaned?.status).toBe("pending");
+    expect(cleaned?.lock).toBeNull();
+    await expect(
+      claimFeature(paths, feature!.featureId, {
+        lockedByRunId: "next-run",
+        lockedAt: new Date().toISOString(),
+        hostname: "test",
+        pid: 2,
+      }),
+    ).resolves.toMatchObject({ lock: { lockedByRunId: "next-run" } });
   });
 
   it("surfaces crash-window lock files in status", async () => {

@@ -138,6 +138,15 @@ export async function releaseFeatureLock(paths: StatePaths, featureId: string): 
       throw error;
     }
   });
+  const feature = await readFeature(paths, featureId);
+  if (feature !== null && feature.lock !== null) {
+    await writeFeature(paths, {
+      ...feature,
+      status: feature.status === "claimed" ? "pending" : feature.status,
+      lock: null,
+      updatedAt: nowIso(),
+    });
+  }
 }
 
 export async function clearFeatureLockFiles(paths: StatePaths): Promise<number> {
