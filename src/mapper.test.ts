@@ -3743,6 +3743,30 @@ describe("mapFeatures", () => {
     ]);
   });
 
+  it("quotes unsafe Swift package roots in validation commands", async () => {
+    const root = await fixtureRoot("clawpatch-swift-quoted-path-");
+    await writeFixture(root, "apps/macos;touch-pwn/Package.swift", "// swift-tools-version: 6.0\n");
+    await writeFixture(root, "apps/macos;touch-pwn/Sources/MacApp/main.swift", 'print("hi")\n');
+    await writeFixture(
+      root,
+      "apps/macos;touch-pwn/Tests/MacAppTests/MacAppTests.swift",
+      "import Testing\n",
+    );
+
+    const project = await detectProject(root);
+    const result = await mapFeatures(root, project, []);
+    const mac = result.features.find((feature) =>
+      feature.title.startsWith("Swift executable MacApp"),
+    );
+
+    expect(mac?.tests).toEqual([
+      {
+        path: "apps/macos;touch-pwn/Tests/MacAppTests/MacAppTests.swift",
+        command: "swift test --package-path 'apps/macos;touch-pwn'",
+      },
+    ]);
+  });
+
   it("maps Kotlin Android semantic roles from framework evidence", async () => {
     const root = await fixtureRoot("clawpatch-kotlin-android-role-map-");
     await writeFixture(root, "settings.gradle.kts", 'pluginManagement {}\ninclude(":app")\n');
@@ -8937,6 +8961,29 @@ let package = Package(name: "HybridApp", targets: [.target(name: "HybridApp")])
       {
         path: "crates/member/tests/member_integration.rs",
         command: "cargo test --manifest-path crates/member/Cargo.toml",
+      },
+    ]);
+  });
+
+  it("quotes unsafe Rust member manifest paths in validation commands", async () => {
+    const root = await fixtureRoot("clawpatch-rust-quoted-path-");
+    await writeFixture(root, "Cargo.toml", "[workspace]\n");
+    await writeFixture(root, "crates/member;touch-pwn/Cargo.toml", '[package]\nname = "member"\n');
+    await writeFixture(root, "crates/member;touch-pwn/src/lib.rs", "pub fn member() {}\n");
+    await writeFixture(
+      root,
+      "crates/member;touch-pwn/tests/member_integration.rs",
+      "#[test]\nfn works() {}\n",
+    );
+
+    const project = await detectProject(root);
+    const result = await mapFeatures(root, project, []);
+    const member = result.features.find((feature) => feature.title === "Rust library member");
+
+    expect(member?.tests).toEqual([
+      {
+        path: "crates/member;touch-pwn/tests/member_integration.rs",
+        command: "cargo test --manifest-path 'crates/member;touch-pwn/Cargo.toml'",
       },
     ]);
   });

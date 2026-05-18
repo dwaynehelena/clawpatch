@@ -6,6 +6,7 @@ import {
   isSafeFile,
   packageTrustBoundaries,
   normalize,
+  shellQuoteArg,
   stripLineComments,
   walk,
 } from "./shared.js";
@@ -89,7 +90,7 @@ async function rustMemberDirs(root: string): Promise<RustMemberDir[]> {
     for (const member of await conventionalCrateDirs(root, workspace.excluded)) {
       dirs.set(member, {
         dir: member,
-        testCommand: `cargo test --manifest-path ${member}/Cargo.toml`,
+        testCommand: `cargo test --manifest-path ${shellQuoteArg(`${member}/Cargo.toml`)}`,
       });
     }
   }

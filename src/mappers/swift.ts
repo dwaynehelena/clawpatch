@@ -6,6 +6,7 @@ import {
   isSampleProjectPath,
   packageTrustBoundaries,
   pathMatchesPrefix,
+  shellQuoteArg,
   shouldSkip,
   stripSwiftComments,
   walk,
@@ -174,7 +175,8 @@ function prefixSwiftSeed(seed: FeatureSeed, packageRoot: string): FeatureSeed {
   if (packageRoot === ".") {
     return seed;
   }
-  const testCommand = seed.testCommand === null ? null : `swift test --package-path ${packageRoot}`;
+  const testCommand =
+    seed.testCommand === null ? null : `swift test --package-path ${shellQuoteArg(packageRoot)}`;
   const prefixed: FeatureSeed = {
     ...seed,
     title: `${seed.title} (${packageRoot})`,
@@ -211,10 +213,11 @@ function prefixTestRefs(
   packageRoot: string,
   refs: SeedTestRef[] | undefined,
 ): SeedTestRef[] | undefined {
+  const testCommand = `swift test --package-path ${shellQuoteArg(packageRoot)}`;
   return refs?.map((ref) => ({
     ...ref,
     path: prefixSwiftPath(packageRoot, ref.path),
-    command: ref.command === null ? null : `swift test --package-path ${packageRoot}`,
+    command: ref.command === null ? null : testCommand,
   }));
 }
 
