@@ -598,7 +598,7 @@ async function readPackageJsonAt(root: string, path: string): Promise<NodePackag
   if (!(await pathExists(join(root, path)))) {
     return null;
   }
-  const parsed: unknown = JSON.parse(await readFile(join(root, path), "utf8"));
+  const parsed = await readJsonAt(root, path);
   return typeof parsed === "object" && parsed !== null ? (parsed as NodePackageJson) : null;
 }
 
@@ -613,7 +613,7 @@ async function readNxProjectJson(root: string, path: string): Promise<NxProjectJ
   if (!(await pathExists(join(root, path)))) {
     return null;
   }
-  const parsed: unknown = JSON.parse(await readFile(join(root, path), "utf8"));
+  const parsed = await readJsonAt(root, path);
   if (typeof parsed !== "object" || parsed === null) {
     return null;
   }
@@ -635,6 +635,17 @@ async function readNxProjectJson(root: string, path: string): Promise<NxProjectJ
         : null,
     targets: nxTargets(record.targets),
   };
+}
+
+async function readJsonAt(root: string, path: string): Promise<unknown> {
+  try {
+    return JSON.parse(await readFile(join(root, path), "utf8"));
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 function nxTargets(targets: unknown): Record<string, NodeProjectTarget> {

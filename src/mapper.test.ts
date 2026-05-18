@@ -1501,6 +1501,29 @@ describe("mapFeatures", () => {
     ]);
   });
 
+  it("skips malformed workspace manifests while discovering valid packages", async () => {
+    const root = await fixtureRoot("clawpatch-malformed-workspace-manifest-");
+    await writeFixture(
+      root,
+      "package.json",
+      JSON.stringify({ name: "workspace-root", workspaces: ["packages/*"] }, null, 2),
+    );
+    await writeFixture(
+      root,
+      "packages/core/package.json",
+      JSON.stringify({ name: "@scope/core" }, null, 2),
+    );
+    await writeFixture(root, "packages/core/src/index.ts", "export const core = true;\n");
+    await writeFixture(root, "packages/bad/package.json", "{ invalid json\n");
+    await writeFixture(root, "packages/bad/src/index.ts", "export const bad = true;\n");
+
+    const projects = await discoverNodeProjects(root);
+    const projectNames = projects.map((project) => project.name);
+
+    expect(projectNames).toContain("@scope/core");
+    expect(projectNames).not.toContain("bad");
+  });
+
   it("parses Turbo task metadata for workspace validation commands", async () => {
     const root = await fixtureRoot("clawpatch-turbo-task-graph-");
     await writeFixture(
