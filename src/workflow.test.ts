@@ -1272,6 +1272,29 @@ describe("workflow", () => {
     expect(config.commands.test).toBe("npm run test");
   });
 
+  it("seeds config commands from packageManager when lockfiles are absent", async () => {
+    const root = await fixtureRoot("clawpatch-package-manager-field-");
+    await writeFixture(
+      root,
+      "package.json",
+      JSON.stringify({
+        name: "pnpm-cli",
+        packageManager: "pnpm@11.1.2",
+        scripts: { test: "vitest run" },
+      }),
+    );
+    const context = await makeContext(testOptions(root));
+
+    await initCommand(context, {});
+    const project = await readProject(statePaths(join(root, ".clawpatch")));
+    const config = JSON.parse(await readFile(join(root, ".clawpatch/config.json"), "utf8")) as {
+      commands: { test: string };
+    };
+
+    expect(project?.detected.packageManagers).toContain("pnpm");
+    expect(config.commands.test).toBe("pnpm test");
+  });
+
   it("honors CLAWPATCH_STATE_DIR during init", async () => {
     const root = await fixtureRoot("clawpatch-env-state-root-");
     const stateDir = await fixtureRoot("clawpatch-env-state-");

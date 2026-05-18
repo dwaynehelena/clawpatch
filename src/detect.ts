@@ -13,6 +13,7 @@ import { ProjectRecord, ProjectCommands } from "./types.js";
 
 type PackageJson = {
   name?: unknown;
+  packageManager?: unknown;
   scripts?: unknown;
   dependencies?: unknown;
   devDependencies?: unknown;
@@ -37,7 +38,7 @@ export async function detectProject(root: string): Promise<ProjectRecord> {
   const git = await discoverGit(root);
   const pkg = await readPackageJson(root);
   const composer = await readComposerJson(root);
-  const packageManagers = await detectPackageManagers(root);
+  const packageManagers = await detectPackageManagers(root, pkg);
   const frameworks = await detectFrameworks(root, pkg, composer);
   const languages = await detectLanguages(root);
   const commands = await detectCommands(root, pkg, composer, languages, packageManagers);
@@ -260,7 +261,7 @@ function packageRunCommand(packageManager: string, script: string): string {
   return `npm run ${script}`;
 }
 
-async function detectPackageManagers(root: string): Promise<string[]> {
+async function detectPackageManagers(root: string, pkg: PackageJson | null): Promise<string[]> {
   const found: string[] = [];
   const nodeChecks: Array<[string, string]> = [
     ["pnpm", "pnpm-lock.yaml"],
@@ -275,6 +276,14 @@ async function detectPackageManagers(root: string): Promise<string[]> {
   }
   if ((await pathExists(join(root, "pnpm-workspace.yaml"))) && !found.includes("pnpm")) {
     found.push("pnpm");
+  }
+  const packageManager = packageJsonPackageManager(pkg);
+  if (
+    packageManager !== null &&
+    !found.some((name) => nodePackageManagers.has(name)) &&
+    !found.includes(packageManager)
+  ) {
+    found.push(packageManager);
   }
   if (
     !found.some((name) => nodePackageManagers.has(name)) &&
@@ -345,6 +354,15 @@ async function detectPackageManagers(root: string): Promise<string[]> {
   return found;
 }
 
+function packageJsonPackageManager(pkg: PackageJson | null): string | null {
+  if (typeof pkg?.packageManager !== "string") {
+    return null;
+  }
+  const name = /^[^@]+/u.exec(pkg.packageManager)?.[0];
+  return name !== undefined && knownPackageJsonManagers.has(name) ? name : null;
+}
+
+const knownPackageJsonManagers = new Set(["pnpm", "npm", "yarn", "bun"]);
 const pythonPackageManagers = new Set(["uv", "poetry", "pdm", "hatch", "pip", "python"]);
 const rubyPackageManagers = new Set(["bundler", "ruby"]);
 
