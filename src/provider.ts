@@ -333,7 +333,7 @@ async function runCodexJson(
     if (result.exitCode !== 0) {
       throw new ClawpatchError(
         `codex provider failed: ${result.stderr || result.stdout}`,
-        providerExitCode(result.stderr),
+        providerExitCode(`${result.stderr}\n${result.stdout}`),
         "provider-failure",
       );
     }
@@ -403,7 +403,7 @@ async function runOpencodeJson(
     if (result.exitCode !== 0) {
       throw new ClawpatchError(
         opencodeFailureMessage(result.stdout, result.stderr),
-        providerExitCode(result.stderr),
+        providerExitCode(`${result.stderr}\n${result.stdout}`),
         "provider-failure",
       );
     }
@@ -677,7 +677,7 @@ async function runGrokJson(
     if (result.exitCode !== 0) {
       throw new ClawpatchError(
         `grok provider failed: ${result.stderr || result.stdout}`,
-        providerExitCode(result.stderr),
+        providerExitCode(`${result.stderr}\n${result.stdout}`),
         "provider-failure",
       );
     }
@@ -843,5 +843,6 @@ export const __testing = {
   extractOpencodeJson,
   parseAcpxAgent,
   parseCodexJson,
+  providerExitCode,
   providerJsonSchema,
 };

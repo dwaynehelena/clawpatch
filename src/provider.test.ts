@@ -11,6 +11,7 @@ const {
   extractOpencodeJson,
   parseAcpxAgent,
   parseCodexJson,
+  providerExitCode,
   providerJsonSchema,
 } = __testing;
 
@@ -140,6 +141,16 @@ describe("Codex provider args", () => {
     addCodexModelArgs(args, { model: null, reasoningEffort: null });
 
     expect(args).toEqual(["exec"]);
+  });
+});
+
+describe("providerExitCode", () => {
+  it("classifies auth failures from combined provider output", () => {
+    expect(providerExitCode("\nUnauthorized: wrong API key")).toBe(4);
+  });
+
+  it("classifies quota failures from combined provider output", () => {
+    expect(providerExitCode("\nrate limit exceeded")).toBe(5);
   });
 });
 
