@@ -7,8 +7,11 @@ import { reviewOutputSchema } from "./types.js";
 const {
   addCodexModelArgs,
   acpxFailureMessage,
+  codexFailureMessage,
   extractAcpxJson,
   extractOpencodeJson,
+  grokFailureMessage,
+  opencodeFailureMessage,
   parseAcpxAgent,
   parseCodexJson,
   providerExitCode,
@@ -141,6 +144,17 @@ describe("Codex provider args", () => {
     addCodexModelArgs(args, { model: null, reasoningEffort: null });
 
     expect(args).toEqual(["exec"]);
+  });
+});
+
+describe("codexFailureMessage", () => {
+  it("does not include raw provider output that may echo prompt text", () => {
+    const secretPrompt = "SOURCE_CONTEXT_SECRET";
+    const message = codexFailureMessage("", `provider echoed ${secretPrompt}`, 1);
+
+    expect(message).toContain("codex provider failed");
+    expect(message).toContain("exit code 1");
+    expect(message).not.toContain(secretPrompt);
   });
 });
 
@@ -349,6 +363,23 @@ describe("acpxFailureMessage", () => {
   });
 });
 
+describe("opencodeFailureMessage", () => {
+  it("does not include raw stdout previews that may echo prompt text", () => {
+    const secretPrompt = "SOURCE_CONTEXT_SECRET";
+    const stdout = JSON.stringify({
+      type: "text",
+      part: { text: `copied prompt ${secretPrompt}` },
+    });
+
+    const message = opencodeFailureMessage(stdout, "", 1);
+
+    expect(message).toContain("opencode provider failed");
+    expect(message).toContain("exit code 1");
+    expect(message).not.toContain(secretPrompt);
+    expect(message).not.toContain("stdout preview");
+  });
+});
+
 describe("extractOpencodeJson", () => {
   it("reconstructs JSON from opencode text events", () => {
     const stdout = [
@@ -410,6 +441,19 @@ describe("extractOpencodeJson", () => {
       return;
     }
     throw new Error("expected provider auth failure");
+  });
+});
+
+describe("grokFailureMessage", () => {
+  it("does not include raw provider output that may echo prompt text", () => {
+    const secretPrompt = "SOURCE_CONTEXT_SECRET";
+    const stdout = JSON.stringify({ response: `copied prompt ${secretPrompt}` });
+
+    const message = grokFailureMessage(stdout, "", 1);
+
+    expect(message).toContain("grok provider failed");
+    expect(message).toContain("exit code 1");
+    expect(message).not.toContain(secretPrompt);
   });
 });
 

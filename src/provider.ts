@@ -332,7 +332,7 @@ async function runCodexJson(
     const result = await runCommandArgs("codex", args, root, prompt);
     if (result.exitCode !== 0) {
       throw new ClawpatchError(
-        `codex provider failed: ${result.stderr || result.stdout}`,
+        codexFailureMessage(result.stdout, result.stderr, result.exitCode),
         providerExitCode(`${result.stderr}\n${result.stdout}`),
         "provider-failure",
       );
@@ -354,6 +354,10 @@ function addCodexModelArgs(args: string[], options: ProviderOptions): void {
   if (options.reasoningEffort !== null) {
     args.push("-c", `model_reasoning_effort="${options.reasoningEffort}"`);
   }
+}
+
+function codexFailureMessage(_stdout: string, _stderr: string, exitCode: number | null): string {
+  return `codex provider failed with exit code ${exitCode ?? "unknown"}`;
 }
 
 const OPENCODE_READ_ONLY_PERMISSION = JSON.stringify({
@@ -402,7 +406,7 @@ async function runOpencodeJson(
     );
     if (result.exitCode !== 0) {
       throw new ClawpatchError(
-        opencodeFailureMessage(result.stdout, result.stderr),
+        opencodeFailureMessage(result.stdout, result.stderr, result.exitCode),
         providerExitCode(`${result.stderr}\n${result.stdout}`),
         "provider-failure",
       );
@@ -484,14 +488,8 @@ export function extractOpencodeJson(stdout: string): unknown {
   return parsed;
 }
 
-function opencodeFailureMessage(stdout: string, stderr: string): string {
-  if (stderr.trim().length > 0) {
-    return `opencode provider failed: ${stderr}`;
-  }
-  const preview = stdout.slice(0, 800).replace(/\s+/gu, " ");
-  return preview.length === 0
-    ? "opencode provider failed"
-    : `opencode provider failed (stdout preview: ${preview})`;
+function opencodeFailureMessage(_stdout: string, _stderr: string, exitCode: number | null): string {
+  return `opencode provider failed with exit code ${exitCode ?? "unknown"}`;
 }
 
 export function parseAcpxAgent(model: string | null): {
@@ -676,7 +674,7 @@ async function runGrokJson(
     const result = await runCommandArgs("grok", args, root, undefined, { trimOutput: false });
     if (result.exitCode !== 0) {
       throw new ClawpatchError(
-        `grok provider failed: ${result.stderr || result.stdout}`,
+        grokFailureMessage(result.stdout, result.stderr, result.exitCode),
         providerExitCode(`${result.stderr}\n${result.stdout}`),
         "provider-failure",
       );
@@ -710,6 +708,10 @@ Provider output schema:
 ${JSON.stringify(schema, null, 2)}
 
 Return only one JSON object matching the schema.`;
+}
+
+function grokFailureMessage(_stdout: string, _stderr: string, exitCode: number | null): string {
+  return `grok provider failed with exit code ${exitCode ?? "unknown"}`;
 }
 
 function grokEnvelopeText(value: unknown): string | null {
@@ -839,8 +841,11 @@ function acpxTimeoutMs(): number {
 export const __testing = {
   acpxFailureMessage,
   addCodexModelArgs,
+  codexFailureMessage,
   extractAcpxJson,
   extractOpencodeJson,
+  grokFailureMessage,
+  opencodeFailureMessage,
   parseAcpxAgent,
   parseCodexJson,
   providerExitCode,
