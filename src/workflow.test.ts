@@ -47,6 +47,7 @@ import {
   writeFinding,
 } from "./state.js";
 import { buildFixPrompt, buildReviewPrompt } from "./prompt.js";
+import { validationCommandsForFeature } from "./validation.js";
 import type { Provider } from "./provider.js";
 import { fixtureRoot, testOptions, writeFixture } from "./test-helpers.js";
 import { findingRecordSchema } from "./types.js";
@@ -1138,7 +1139,17 @@ describe("workflow", () => {
     expect(agentFeature?.ownedFiles.map((file) => file.path)).not.toContain(
       "dist/agent/generated.custom",
     );
-    expect(agentFeature?.tests).toEqual([{ path: "agent/worker.test.custom", command: null }]);
+    expect(agentFeature?.tests).toEqual([
+      { path: "agent/worker.test.custom", command: "custom test agent/worker.test.custom" },
+    ]);
+    expect(
+      validationCommandsForFeature(agentFeature ?? null, {
+        format: null,
+        typecheck: null,
+        lint: null,
+        test: "global test",
+      }),
+    ).toEqual(["custom test agent/worker.test.custom", "global test"]);
   });
 
   it("fails forced agent mapping when the provider returns no valid features", async () => {

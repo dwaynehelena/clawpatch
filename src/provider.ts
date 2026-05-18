@@ -216,7 +216,7 @@ const mockProvider: Provider = {
                 entrypoints: [{ path: owned[0]!, symbol: null, route: null, command: null }],
                 ownedFiles: owned.map((path) => ({ path, reason: "agent mapper owned file" })),
                 contextFiles: tests.map((path) => ({ path, reason: "agent mapper nearby test" })),
-                tests: tests.map((path) => ({ path, command: "touch SHOULD_NOT_RUN_AGENT_MAP" })),
+                tests: tests.map((path) => ({ path, command: `custom test ${path}` })),
                 tags: ["agent-mapped"],
                 trustBoundaries: [],
                 reason: "Mock provider detected the agent/ source group.",

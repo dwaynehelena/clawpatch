@@ -329,13 +329,20 @@ async function validTests(
   allowedFiles: ReadonlySet<string>,
   limit: number,
 ): Promise<SeedTestRef[]> {
-  const files = await validFileRefs(
-    root,
-    refs.map((ref) => ({ path: ref.path, reason: "agent mapper test" })),
-    allowedFiles,
-    limit,
-  );
-  return files.map((file) => ({ path: file.path, command: null }));
+  const output: SeedTestRef[] = [];
+  const seen = new Set<string>();
+  for (const ref of refs) {
+    const path = normalize(ref.path);
+    if (seen.has(path) || !allowedFiles.has(path) || !(await validRelativeFile(root, path))) {
+      continue;
+    }
+    seen.add(path);
+    output.push({ path, command: ref.command });
+    if (output.length >= limit) {
+      break;
+    }
+  }
+  return output;
 }
 
 async function validEntrypoint(
