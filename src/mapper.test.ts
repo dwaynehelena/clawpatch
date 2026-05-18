@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { detectProject } from "./detect.js";
 import { mapFeatures } from "./mapper.js";
-import { discoverNodeProjects } from "./mappers/projects.js";
+import { discoverNodeProjects, projectTargetCommand, scriptCommand } from "./mappers/projects.js";
+import { nodeScriptCommand } from "./mappers/shared.js";
 import { turboTaskGraph } from "./mappers/turbo.js";
 import { fixtureRoot, writeFixture } from "./test-helpers.js";
 
@@ -325,6 +326,43 @@ describe("mapFeatures", () => {
     expect(route?.tests).toEqual([
       { path: "apps/web/app/page.test.tsx", command: "pnpm --dir apps/web test" },
     ]);
+  });
+
+  it("quotes package roots in Node script validation commands", () => {
+    expect(nodeScriptCommand("pnpm", "apps/web;touch /tmp/pwn", "test")).toBe(
+      "pnpm --dir 'apps/web;touch /tmp/pwn' test",
+    );
+    expect(nodeScriptCommand("npm", "apps/it's web", "test")).toBe(
+      `npm --prefix 'apps/it'"'"'s web' run test`,
+    );
+    expect(scriptCommand("yarn", "apps/web;touch /tmp/pwn", "test")).toBe(
+      "yarn --cwd 'apps/web;touch /tmp/pwn' test",
+    );
+    expect(scriptCommand("bun", "apps/it's web", "test")).toBe(
+      `bun --cwd 'apps/it'"'"'s web' run test`,
+    );
+  });
+
+  it("quotes Nx target project names in validation commands", () => {
+    const command = projectTargetCommand(
+      {
+        root: "apps/web",
+        name: "web;touch /tmp/pwn",
+        workspaceMember: true,
+        packageJsonPath: null,
+        packageJson: null,
+        projectJsonPath: "apps/web/project.json",
+        sourceRoot: "apps/web/src",
+        projectType: null,
+        targets: { test: { name: "test" } },
+        packageManager: "pnpm",
+        nxPackageManager: "pnpm",
+      },
+      "test",
+      { runner: null, globalDependencies: [], globalEnv: [], commands: [] },
+    );
+
+    expect(command).toBe("pnpm nx test 'web;touch /tmp/pwn'");
   });
 
   it("keeps Nx target commands on the workspace package manager", async () => {
@@ -1560,6 +1598,29 @@ describe("mapFeatures", () => {
       ),
     ).toBe(false);
     expect(graph.commands.some((command) => command.projectRoot === ".")).toBe(false);
+  });
+
+  it("quotes Turbo filters in validation commands", async () => {
+    const root = await fixtureRoot("clawpatch-turbo-quote-filter-");
+    await writeFixture(
+      root,
+      "package.json",
+      JSON.stringify({ name: "workspace-root", workspaces: ["apps/*"] }, null, 2),
+    );
+    await writeFixture(root, "pnpm-lock.yaml", "");
+    await writeFixture(root, "turbo.json", JSON.stringify({ tasks: { test: {} } }, null, 2));
+    await writeFixture(
+      root,
+      "apps/web/package.json",
+      JSON.stringify({ name: "web;touch /tmp/pwn", scripts: { test: "vitest run" } }, null, 2),
+    );
+
+    const projects = await discoverNodeProjects(root);
+    const graph = await turboTaskGraph(root, projects);
+
+    expect(graph.commands.find((command) => command.task === "test")?.command).toBe(
+      "pnpm turbo run test --filter 'web;touch /tmp/pwn'",
+    );
   });
 
   it("uses Turbo task commands for mapped workspace feature validation", async () => {

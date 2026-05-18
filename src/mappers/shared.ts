@@ -235,6 +235,13 @@ export function normalize(path: string): string {
   return path.split(sep).join("/");
 }
 
+export function shellQuoteArg(value: string): string {
+  if (/^[A-Za-z0-9_./:@%+=,-]+$/u.test(value)) {
+    return value;
+  }
+  return `'${value.replace(/'/gu, `'"'"'`)}'`;
+}
+
 export function stripLineComments(source: string, marker: "#" | "//"): string {
   return source
     .split("\n")
@@ -297,15 +304,15 @@ export function nodeScriptCommand(
     return packageManager === "npm" ? `npm run ${script}` : `${packageManager} ${script}`;
   }
   if (packageManager === "pnpm") {
-    return `pnpm --dir ${packageRoot} ${script}`;
+    return `pnpm --dir ${shellQuoteArg(packageRoot)} ${script}`;
   }
   if (packageManager === "yarn") {
-    return `yarn --cwd ${packageRoot} ${script}`;
+    return `yarn --cwd ${shellQuoteArg(packageRoot)} ${script}`;
   }
   if (packageManager === "bun") {
-    return `bun --cwd ${packageRoot} run ${script}`;
+    return `bun --cwd ${shellQuoteArg(packageRoot)} run ${script}`;
   }
-  return `npm --prefix ${packageRoot} run ${script}`;
+  return `npm --prefix ${shellQuoteArg(packageRoot)} run ${script}`;
 }
 
 function isTestPath(path: string): boolean {

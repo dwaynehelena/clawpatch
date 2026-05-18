@@ -2,7 +2,13 @@ import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { packageScripts, readPackageJson } from "../detect.js";
 import { pathExists } from "../fs.js";
-import { isSafeDirectory, normalize, pathMatchesPrefix, shouldSkip } from "./shared.js";
+import {
+  isSafeDirectory,
+  normalize,
+  pathMatchesPrefix,
+  shellQuoteArg,
+  shouldSkip,
+} from "./shared.js";
 import { taskGraphCommand, type WorkspaceTaskGraph } from "./task-graph.js";
 import type { SeedFileRef } from "./types.js";
 
@@ -179,16 +185,17 @@ export function scriptCommand(packageManager: string, packageRoot: string, scrip
     }
     return packageManager === "npm" ? `npm run ${script}` : `${packageManager} ${script}`;
   }
+  const quotedRoot = shellQuoteArg(packageRoot);
   if (packageManager === "pnpm") {
-    return `pnpm --dir ${packageRoot} ${script}`;
+    return `pnpm --dir ${quotedRoot} ${script}`;
   }
   if (packageManager === "yarn") {
-    return `yarn --cwd ${packageRoot} ${script}`;
+    return `yarn --cwd ${quotedRoot} ${script}`;
   }
   if (packageManager === "bun") {
-    return `bun --cwd ${packageRoot} run ${script}`;
+    return `bun --cwd ${quotedRoot} run ${script}`;
   }
-  return `npm --prefix ${packageRoot} run ${script}`;
+  return `npm --prefix ${quotedRoot} run ${script}`;
 }
 
 export function projectDisplayName(info: NodeProjectInfo): string {
@@ -669,11 +676,12 @@ async function detectNodePackageManager(root: string): Promise<string> {
 }
 
 function nxCommand(packageManager: string, target: string, projectName: string): string {
+  const quotedProjectName = shellQuoteArg(projectName);
   if (packageManager === "npm") {
-    return `npx nx ${target} ${projectName}`;
+    return `npx nx ${target} ${quotedProjectName}`;
   }
   if (packageManager === "bun") {
-    return `bunx nx ${target} ${projectName}`;
+    return `bunx nx ${target} ${quotedProjectName}`;
   }
-  return `${packageManager} nx ${target} ${projectName}`;
+  return `${packageManager} nx ${target} ${quotedProjectName}`;
 }
