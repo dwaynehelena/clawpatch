@@ -370,15 +370,13 @@ function packageSourceRoots(info: PackageInfo, railsPackage: boolean): string[] 
   const nxSourceRoots = nxPackageSourceRoots(info);
   if (railsPackage) {
     return [
-      ...new Set(
-        [
-          ...sourceDirectories.map((dir) => packageRelativePath(info.root, dir)),
-          ...nxSourceRoots,
-          ...["app/javascript", "app/packs", "app/frontend"].map((dir) =>
-            packageRelativePath(info.root, dir),
-          ),
-        ],
-      ),
+      ...new Set([
+        ...sourceDirectories.map((dir) => packageRelativePath(info.root, dir)),
+        ...nxSourceRoots,
+        ...["app/javascript", "app/packs", "app/frontend"].map((dir) =>
+          packageRelativePath(info.root, dir),
+        ),
+      ]),
     ].filter((path) => !pathMatchesPrefix(path, packageRelativePath(info.root, "app/assets")));
   }
   return [

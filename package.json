@@ -17,9 +17,9 @@
     "prepack": "corepack pnpm -s build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "oxlint . --config oxlint.json",
-    "format": "oxfmt --write .",
-    "format:check": "oxfmt --check .",
-    "test": "vitest run && pnpm -s pack:smoke",
+    "format": "oxfmt --write src scripts docs website *.json *.md",
+    "format:check": "oxfmt --check src scripts docs website *.json *.md",
+    "test": "vitest run && corepack pnpm -s pack:smoke",
     "pack:smoke": "node scripts/package-smoke.mjs"
   },
   "dependencies": {

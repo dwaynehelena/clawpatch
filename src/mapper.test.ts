@@ -298,11 +298,7 @@ describe("mapFeatures", () => {
       "package.json",
       JSON.stringify({ name: "workspace-root", workspaces: ["apps/*"] }, null, 2),
     );
-    await writeFixture(
-      root,
-      "apps/api/package.json",
-      JSON.stringify({ name: "api" }, null, 2),
-    );
+    await writeFixture(root, "apps/api/package.json", JSON.stringify({ name: "api" }, null, 2));
     await writeFixture(
       root,
       "apps/api/project.json",
@@ -332,11 +328,7 @@ describe("mapFeatures", () => {
       reason: "source group apps/api/source",
     });
     expect(nodeSource?.tags).toEqual(
-      expect.arrayContaining([
-        "project:api",
-        "project-root:apps/api",
-        "project-type:application",
-      ]),
+      expect.arrayContaining(["project:api", "project-root:apps/api", "project-type:application"]),
     );
   });
 
