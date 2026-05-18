@@ -291,6 +291,55 @@ describe("mapFeatures", () => {
     );
   });
 
+  it("maps Node source groups from Nx project sourceRoot", async () => {
+    const root = await fixtureRoot("clawpatch-map-node-nx-source-root-");
+    await writeFixture(
+      root,
+      "package.json",
+      JSON.stringify({ name: "workspace-root", workspaces: ["apps/*"] }, null, 2),
+    );
+    await writeFixture(
+      root,
+      "apps/api/package.json",
+      JSON.stringify({ name: "api" }, null, 2),
+    );
+    await writeFixture(
+      root,
+      "apps/api/project.json",
+      JSON.stringify(
+        {
+          name: "api",
+          sourceRoot: "apps/api/source",
+          projectType: "application",
+        },
+        null,
+        2,
+      ),
+    );
+    await writeFixture(root, "apps/api/source/index.ts", "export function handler() {}\n");
+
+    const project = await detectProject(root);
+    const result = await mapFeatures(root, project, []);
+    const nodeSource = result.features.find(
+      (feature) =>
+        feature.source === "node-source-group" &&
+        feature.ownedFiles.some((ref) => ref.path === "apps/api/source/index.ts"),
+    );
+
+    expect(nodeSource?.title).toBe("Node source apps/api/source");
+    expect(nodeSource?.ownedFiles).toContainEqual({
+      path: "apps/api/source/index.ts",
+      reason: "source group apps/api/source",
+    });
+    expect(nodeSource?.tags).toEqual(
+      expect.arrayContaining([
+        "project:api",
+        "project-root:apps/api",
+        "project-type:application",
+      ]),
+    );
+  });
+
   it("uses package-local commands when no task graph adapter is present", async () => {
     const root = await fixtureRoot("clawpatch-task-graph-fallback-");
     await writeFixture(

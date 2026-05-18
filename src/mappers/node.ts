@@ -367,16 +367,42 @@ async function existingFileRefs(root: string, refs: SeedFileRef[]): Promise<Seed
 }
 
 function packageSourceRoots(info: PackageInfo, railsPackage: boolean): string[] {
+  const nxSourceRoots = nxPackageSourceRoots(info);
   if (railsPackage) {
     return [
       ...new Set(
-        [...sourceDirectories, "app/javascript", "app/packs", "app/frontend"].map((dir) =>
-          packageRelativePath(info.root, dir),
-        ),
+        [
+          ...sourceDirectories.map((dir) => packageRelativePath(info.root, dir)),
+          ...nxSourceRoots,
+          ...["app/javascript", "app/packs", "app/frontend"].map((dir) =>
+            packageRelativePath(info.root, dir),
+          ),
+        ],
       ),
     ].filter((path) => !pathMatchesPrefix(path, packageRelativePath(info.root, "app/assets")));
   }
-  return sourceDirectories.map((dir) => packageRelativePath(info.root, dir));
+  return [
+    ...new Set([
+      ...sourceDirectories.map((dir) => packageRelativePath(info.root, dir)),
+      ...nxSourceRoots,
+    ]),
+  ];
+}
+
+function nxPackageSourceRoots(info: PackageInfo): string[] {
+  const sourceRoot = info.sourceRoot?.replace(/\/$/u, "");
+  if (
+    sourceRoot === undefined ||
+    sourceRoot.length === 0 ||
+    sourceRoot.startsWith("/") ||
+    sourceRoot.split("/").includes("..")
+  ) {
+    return [];
+  }
+  if (info.root !== "." && sourceRoot !== info.root && !pathMatchesPrefix(sourceRoot, info.root)) {
+    return [];
+  }
+  return sourceRoot === info.root ? [] : [sourceRoot];
 }
 
 function isRailsExcludedNodeSourcePath(
