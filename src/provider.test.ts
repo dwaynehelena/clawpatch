@@ -92,6 +92,16 @@ describe("extractJson", () => {
     });
   });
 
+  it("skips unbalanced prose braces before valid JSON", () => {
+    const input = 'draft { unclosed\nfinal {"outcome":"fixed","reasoning":"ok","commands":[]}';
+
+    expect(extractJson(input)).toEqual({
+      outcome: "fixed",
+      reasoning: "ok",
+      commands: [],
+    });
+  });
+
   it("does not parse nested JSON from malformed preambles", () => {
     const input =
       'draft { outer: {"outcome":"draft","reasoning":"x","commands":[]} } final ' +
