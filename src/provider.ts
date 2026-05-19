@@ -679,23 +679,7 @@ async function runGrokJson(
         "provider-failure",
       );
     }
-    let envelope: unknown;
-    try {
-      envelope = JSON.parse(result.stdout) as unknown;
-    } catch {
-      const preview = result.stdout.slice(0, 200).replace(/\s+/gu, " ");
-      throw new ClawpatchError(
-        `grok provider produced no JSON envelope (stdout preview: ${preview})`,
-        8,
-        "malformed-output",
-      );
-    }
-    const text = grokEnvelopeText(envelope);
-    const parsed = text === null ? envelope : extractJson(text);
-    if (parsed === null) {
-      throw new ClawpatchError("grok provider produced unparsable JSON", 8, "malformed-output");
-    }
-    return parsed;
+    return extractGrokJson(result.stdout);
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
@@ -712,6 +696,21 @@ Return only one JSON object matching the schema.`;
 
 function grokFailureMessage(_stdout: string, _stderr: string, exitCode: number | null): string {
   return `grok provider failed with exit code ${exitCode ?? "unknown"}`;
+}
+
+function extractGrokJson(stdout: string): unknown {
+  let envelope: unknown;
+  try {
+    envelope = JSON.parse(stdout) as unknown;
+  } catch {
+    throw new ClawpatchError("grok provider produced no JSON envelope", 8, "malformed-output");
+  }
+  const text = grokEnvelopeText(envelope);
+  const parsed = text === null ? envelope : extractJson(text);
+  if (parsed === null) {
+    throw new ClawpatchError("grok provider produced unparsable JSON", 8, "malformed-output");
+  }
+  return parsed;
 }
 
 function grokEnvelopeText(value: unknown): string | null {
@@ -753,14 +752,10 @@ function providerExitCode(stderr: string): number {
   return 1;
 }
 
-function acpxFailureMessage(stdout: string, stderr: string, exitCode: number | null): string {
+function acpxFailureMessage(stdout: string, _stderr: string, exitCode: number | null): string {
   const error = extractAcpxError(stdout);
   if (error !== null) {
     return `acpx provider failed: ${error}`;
-  }
-  const stderrPreview = safeProviderPreview(stderr);
-  if (stderrPreview.length > 0) {
-    return `acpx provider failed: ${stderrPreview}`;
   }
   return `acpx provider failed with exit code ${exitCode ?? "unknown"}`;
 }
@@ -843,6 +838,7 @@ export const __testing = {
   addCodexModelArgs,
   codexFailureMessage,
   extractAcpxJson,
+  extractGrokJson,
   extractOpencodeJson,
   grokFailureMessage,
   opencodeFailureMessage,

@@ -58,9 +58,8 @@ export function parseCodexJson(raw: string): unknown {
   if (parsed !== null) {
     return parsed;
   }
-  const preview = safeProviderPreview(raw);
   throw new ClawpatchError(
-    `codex provider produced unparseable JSON output (preview: ${preview})`,
+    "codex provider produced unparseable JSON output",
     8,
     "malformed-output",
   );

@@ -9,6 +9,7 @@ const {
   acpxFailureMessage,
   codexFailureMessage,
   extractAcpxJson,
+  extractGrokJson,
   extractOpencodeJson,
   grokFailureMessage,
   opencodeFailureMessage,
@@ -126,6 +127,22 @@ describe("parseCodexJson", () => {
 
   it("throws malformed-output when codex output contains no JSON object", () => {
     expectMalformed(() => parseCodexJson("not json"), /codex provider produced unparseable JSON/u);
+  });
+
+  it("does not include raw output that may echo prompt text in malformed errors", () => {
+    const secretPrompt = "SOURCE_CONTEXT_SECRET";
+
+    expect(() => parseCodexJson(`copied prompt ${secretPrompt}`)).toThrow(
+      /codex provider produced unparseable JSON/u,
+    );
+    try {
+      parseCodexJson(`copied prompt ${secretPrompt}`);
+    } catch (err) {
+      expect((err as Error).message).not.toContain(secretPrompt);
+      expect((err as Error).message).not.toContain("preview");
+      return;
+    }
+    throw new Error("expected malformed-output");
   });
 });
 
@@ -361,6 +378,16 @@ describe("acpxFailureMessage", () => {
     expect(message).not.toContain(secretPrompt);
     expect(message).not.toContain("session/prompt");
   });
+
+  it("does not include raw stderr fallback that may echo prompt text", () => {
+    const secretPrompt = "SOURCE_CONTEXT_SECRET";
+    const message = acpxFailureMessage("", `provider echoed ${secretPrompt}`, 3);
+
+    expect(message).toContain("acpx provider failed");
+    expect(message).toContain("exit code 3");
+    expect(message).not.toContain(secretPrompt);
+    expect(message).not.toContain("provider echoed");
+  });
 });
 
 describe("opencodeFailureMessage", () => {
@@ -454,6 +481,25 @@ describe("grokFailureMessage", () => {
     expect(message).toContain("grok provider failed");
     expect(message).toContain("exit code 1");
     expect(message).not.toContain(secretPrompt);
+  });
+});
+
+describe("extractGrokJson", () => {
+  it("does not include raw stdout that may echo prompt text in envelope errors", () => {
+    const secretPrompt = "SOURCE_CONTEXT_SECRET";
+
+    expectMalformed(
+      () => extractGrokJson(`copied prompt ${secretPrompt}`),
+      /grok provider produced no JSON envelope/u,
+    );
+    try {
+      extractGrokJson(`copied prompt ${secretPrompt}`);
+    } catch (err) {
+      expect((err as Error).message).not.toContain(secretPrompt);
+      expect((err as Error).message).not.toContain("stdout preview");
+      return;
+    }
+    throw new Error("expected malformed-output");
   });
 });
 
