@@ -665,12 +665,14 @@ describe("workflow", () => {
     const targetFeature = features.find((feature) =>
       feature.ownedFiles.some((file) => file.path === "src/app.ts"),
     );
+    const changed = await changedFilesSince(root, "base");
     const reviewed = (await reviewCommand(context, {
       since: "base",
       limit: "20",
       dryRun: true,
     })) as { featureIds: string[] };
 
+    expect(changed).toEqual(new Set(["src/app.ts"]));
     expect(targetFeature).toBeDefined();
     expect(reviewed.featureIds).toContain(targetFeature!.featureId);
   });

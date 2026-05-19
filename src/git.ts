@@ -1,5 +1,5 @@
-import { stat } from "node:fs/promises";
-import { basename, resolve } from "node:path";
+import { realpath, stat } from "node:fs/promises";
+import { basename, relative, resolve } from "node:path";
 import { runCommand } from "./exec.js";
 import { ClawpatchError } from "./errors.js";
 
@@ -66,9 +66,17 @@ export function projectNameFromRoot(root: string, remoteUrl: string | null): str
 }
 
 export async function changedFilesSince(root: string, ref: string): Promise<Set<string>> {
+  const gitRoot = (await gitLine(root, "git rev-parse --show-toplevel")) ?? root;
+  const [realGitRoot, realRoot] = await Promise.all([
+    realpath(gitRoot).catch(() => gitRoot),
+    realpath(root).catch(() => root),
+  ]);
+  const relativeRoot = normalizeGitPath(relative(realGitRoot, realRoot));
+  const relativeArg =
+    relativeRoot.length === 0 ? "--relative=" : `--relative=${shellQuoteArg(relativeRoot)}`;
   const result = await runCommand(
-    `git diff --name-only --relative ${shellQuoteRef(ref)}...HEAD`,
-    root,
+    `git diff --name-only ${relativeArg} ${shellQuoteRef(ref)}...HEAD`,
+    gitRoot,
     undefined,
     { trimOutput: false },
   );
@@ -106,4 +114,15 @@ function shellQuoteRef(ref: string): string {
     throw new ClawpatchError(`invalid git ref: ${ref}`, 2, "invalid-input");
   }
   return ref;
+}
+
+function shellQuoteArg(value: string): string {
+  if (/^[A-Za-z0-9_./~^@-]+$/u.test(value)) {
+    return value;
+  }
+  return `'${value.replace(/'/gu, `'"'"'`)}'`;
+}
+
+function normalizeGitPath(path: string): string {
+  return path.replace(/\\/gu, "/").replace(/\/$/u, "");
 }
