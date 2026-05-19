@@ -30,18 +30,18 @@ async function projectNextSeeds(
   }
   const files = await walk(root, prefixes);
   const routeFiles = files.flatMap((file) => {
-    const projectRelativePath = projectRelativeRoutePath(project, file);
-    if (projectRelativePath === null) {
+    const routePath = routePathFromPrefix(prefixes, file);
+    if (routePath === null) {
       return [];
     }
-    const kind = nextRouteKind(projectRelativePath);
-    return kind === null ? [] : [{ file, projectRelativePath, kind }];
+    const kind = nextRouteKind(routePath);
+    return kind === null ? [] : [{ file, routePath, kind }];
   });
   const testCommand = projectTargetCommand(project, "test", taskGraph);
   const contextFiles = await projectContextFiles(root, project);
 
-  return routeFiles.map(({ file, projectRelativePath, kind }) => {
-    const route = routeFromProjectFile(projectRelativePath, kind);
+  return routeFiles.map(({ file, routePath, kind }) => {
+    const route = routeFromProjectFile(routePath, kind);
     return {
       title: project.root === "." ? `Route ${route}` : `${project.name} route ${route}`,
       summary:
@@ -124,11 +124,18 @@ async function isNextProject(root: string, project: NodeProjectInfo): Promise<bo
   return false;
 }
 
-function projectRelativeRoutePath(project: NodeProjectInfo, file: string): string | null {
-  if (project.root === ".") {
-    return file;
+function routePathFromPrefix(prefixes: string[], file: string): string | null {
+  for (const prefix of prefixes.toSorted((left, right) => right.length - left.length)) {
+    if (!file.startsWith(`${prefix}/`)) {
+      continue;
+    }
+    const routeRoot = prefix.split("/").at(-1);
+    if (routeRoot !== "app" && routeRoot !== "pages") {
+      return null;
+    }
+    return `${routeRoot}/${file.slice(prefix.length + 1)}`;
   }
-  return file.startsWith(`${project.root}/`) ? file.slice(project.root.length + 1) : null;
+  return null;
 }
 
 function nextRouteKind(file: string): "app" | "pages" | null {

@@ -291,6 +291,45 @@ describe("mapFeatures", () => {
     );
   });
 
+  it("maps Next routes under custom Nx sourceRoot directories", async () => {
+    const root = await fixtureRoot("clawpatch-map-next-nx-custom-source-root-");
+    await writeFixture(
+      root,
+      "package.json",
+      JSON.stringify({ name: "workspace-root", workspaces: ["apps/*"] }, null, 2),
+    );
+    await writeFixture(
+      root,
+      "apps/web/package.json",
+      JSON.stringify({ name: "web", dependencies: { next: "1.0.0" } }, null, 2),
+    );
+    await writeFixture(
+      root,
+      "apps/web/project.json",
+      JSON.stringify(
+        {
+          name: "web",
+          sourceRoot: "apps/web/source",
+          projectType: "application",
+        },
+        null,
+        2,
+      ),
+    );
+    await writeFixture(
+      root,
+      "apps/web/source/app/dashboard/page.tsx",
+      "export default function Dashboard() { return null; }\n",
+    );
+
+    const project = await detectProject(root);
+    const result = await mapFeatures(root, project, []);
+    const route = result.features.find((feature) => feature.title === "web route /dashboard");
+
+    expect(route?.entrypoints[0]?.path).toBe("apps/web/source/app/dashboard/page.tsx");
+    expect(route?.entrypoints[0]?.route).toBe("/dashboard");
+  });
+
   it("maps Node source groups from Nx project sourceRoot", async () => {
     const root = await fixtureRoot("clawpatch-map-node-nx-source-root-");
     await writeFixture(
